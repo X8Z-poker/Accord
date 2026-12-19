@@ -456,8 +456,10 @@ impl ShmSlotChannel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(any(windows, all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64"))))]
     use std::sync::Arc;
     use std::sync::atomic::AtomicU64;
+    #[cfg(any(windows, all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64"))))]
     use std::thread;
 
     static TEST_SHM_COUNTER: AtomicU64 = AtomicU64::new(1);
@@ -467,6 +469,7 @@ mod tests {
         format!("shm://accord_test_{tag}_{}_{id}", std::process::id())
     }
 
+    #[cfg(any(windows, all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64"))))]
     #[test]
     fn shm_exclusive_create_loopback_and_sequence_bound_reclaim() {
         let uri = unique_uri("loopback");
@@ -507,6 +510,7 @@ mod tests {
         consumer.join().unwrap();
     }
 
+    #[cfg(any(windows, all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64"))))]
     #[test]
     fn shm_taint_during_writing_and_reading_is_strictly_terminal() {
         let uri = unique_uri("taint_rw");
@@ -580,5 +584,20 @@ mod tests {
             saw_taint_err || prod2.publish(epoch, &big, Duration::from_millis(50)).is_err(),
             "tainted shm slot must fail publish terminally"
         );
+    }
+
+    #[cfg(not(any(windows, all(target_os = "linux", any(target_arch = "x86_64", target_arch = "aarch64")))))]
+    #[test]
+    fn shm_create_fails_closed_on_unsupported_target() {
+        let uri = unique_uri("unsupported");
+        match ShmSlotChannel::create(&uri, 1, 4096) {
+            Ok(_) => panic!("shm:// must fail closed on unsupported target"),
+            Err(err) => {
+                assert!(
+                    err.to_string().contains("requires verified Windows or Linux"),
+                    "unexpected error: {err:#}"
+                );
+            }
+        }
     }
 }
