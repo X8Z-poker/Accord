@@ -455,11 +455,42 @@ fn listen_join_and_worker_join_flow_provisions_keystore_and_appends_config() {
     }
 
     let cfg_path = shared_home.join("cluster.accord");
-    crate::pair_cmd::run_init(crate::pair_cmd::InitArgs {
-        config: cfg_path.clone(),
-        force: true,
-    })
-    .expect("init base host config");
+    let mock_hw = crate::probe::LocalProbeReport {
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        cpu_threads: 8,
+        os_page_bytes: 4096,
+        cpu: None,
+        ram_total_bytes: 32 * 1024 * 1024 * 1024,
+        ram_free_bytes: 24 * 1024 * 1024 * 1024,
+        disks: vec![],
+        gpus: vec![crate::probe::GpuDeviceReport {
+            id: "gpu1".into(),
+            name: "Mock Test GPU".into(),
+            vram_total_bytes: 16 * 1024 * 1024 * 1024,
+            vram_free_bytes: 14 * 1024 * 1024 * 1024,
+            adapter_id: "mock:0".into(),
+            backend: "cuda".into(),
+            device_index: 0,
+            vendor: crate::probe::GpuVendor::Nvidia,
+            gen_id: crate::probe::GpuGenId::NvidiaAda,
+            is_unified_memory: false,
+            est_bw_bps: 672_000_000_000,
+            ..Default::default()
+        }],
+        peers: vec![],
+    };
+    let base_doc = crate::pair_cmd::synthesize_host_config_toml(
+        "host_main",
+        SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), crate::pair_cmd::DEFAULT_AGENT_PORT),
+        &mock_hw,
+        &shared_home.join("slices"),
+    )
+    .expect("synthesize base host config");
+    fs::write(&cfg_path, base_doc).unwrap();
+    let mut init_ks = HostKeystore::load_or_init("host_main").unwrap();
+    init_ks.host_id = "host_main".to_string();
+    init_ks.save().unwrap();
 
     let join_listener = TcpListener::bind("127.0.0.1:0").unwrap();
     join_listener.set_nonblocking(true).unwrap();

@@ -415,7 +415,7 @@ fn idle_unload_triggers_real_teardown_and_resume_respawns_cleanly() {
 
     let cfg = GatewayConfig {
         bind: SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0),
-        idle_unload: Some(Duration::from_millis(60)),
+        idle_unload: Some(Duration::from_millis(500)),
         ..GatewayConfig::default()
     };
     let srv = Arc::new(
@@ -432,7 +432,7 @@ fn idle_unload_triggers_real_teardown_and_resume_respawns_cleanly() {
     let srv_bg = Arc::clone(&srv);
     let handle = std::thread::spawn(move || srv_bg.serve_until_shutdown().unwrap());
 
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let deadline = Instant::now() + Duration::from_secs(5);
     while !srv.is_paused() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(15));
     }

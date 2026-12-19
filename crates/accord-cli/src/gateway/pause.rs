@@ -106,8 +106,8 @@ impl GatewayPauseState {
         if let Some(ref ctl) = self.controller {
             ctl.on_resume()?;
         }
-        self.paused.store(false, Ordering::SeqCst);
         self.record_activity();
+        self.paused.store(false, Ordering::SeqCst);
         Ok(())
     }
 }

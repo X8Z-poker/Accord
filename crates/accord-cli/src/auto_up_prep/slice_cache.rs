@@ -96,6 +96,19 @@ pub(crate) fn dir_existing_host_slice_bytes(dir: &Path) -> u64 {
         .fold(0u64, |acc, b| acc.saturating_add(b))
 }
 
+fn remove_slice_and_sidecar(cache_dir: &Path, path: &Path, stem_lower: &str) -> bool {
+    if fs::remove_file(path).is_err() {
+        return false;
+    }
+    let sidecar_exact = path.with_extension("sha256");
+    let _ = fs::remove_file(&sidecar_exact);
+    let sidecar_lower = cache_dir.join(format!("{stem_lower}.sha256"));
+    if sidecar_lower != sidecar_exact {
+        let _ = fs::remove_file(sidecar_lower);
+    }
+    true
+}
+
 /// Reclaim oldest stale `<64-hex-sha256>.gguf` worker slices (and their `.sha256` sidecars) in
 /// `cache_dir` until `needed_bytes <= current_free` or no reclaimable slices remain. Never deletes
 /// `keep_sha_lower`, non-slice `*.gguf` source models, directories, or symlinks.
@@ -124,8 +137,7 @@ pub(crate) fn reclaim_stale_slices_until_fit(
         .collect();
     victims.sort_by_key(|(mtime, _, _, _)| *mtime);
     for (_, len, path, stem) in victims {
-        if fs::remove_file(&path).is_ok() {
-            let _ = fs::remove_file(cache_dir.join(format!("{stem}.sha256")));
+        if remove_slice_and_sidecar(cache_dir, &path, &stem) {
             current_free = current_free.saturating_add(len);
             if current_free >= needed_bytes {
                 break;
@@ -164,8 +176,7 @@ pub(crate) fn reclaim_stale_host_slices_until_fit(
         .collect();
     victims.sort_by_key(|(mtime, _, _, _)| *mtime);
     for (_, len, path, stem) in victims {
-        if fs::remove_file(&path).is_ok() {
-            let _ = fs::remove_file(cache_dir.join(format!("{stem}.sha256")));
+        if remove_slice_and_sidecar(cache_dir, &path, &stem) {
             current_free = current_free.saturating_add(len);
             if current_free >= needed_bytes {
                 break;

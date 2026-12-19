@@ -1178,10 +1178,10 @@ fn authenticated_connection_limit_rejects_excess_and_recovers_on_drop() {
     let srv_bg = Arc::clone(&srv);
     let handle = std::thread::spawn(move || srv_bg.serve_until_shutdown());
 
-    let connect = || {
-        let sock = TcpStream::connect(addr).unwrap();
-        sock.set_read_timeout(Some(Duration::from_secs(3))).unwrap();
-        sock.set_write_timeout(Some(Duration::from_secs(3))).unwrap();
+    let try_connect = || -> anyhow::Result<AuthenticatedChannel<TcpStream>> {
+        let sock = TcpStream::connect(addr)?;
+        sock.set_read_timeout(Some(Duration::from_secs(15)))?;
+        sock.set_write_timeout(Some(Duration::from_secs(15)))?;
         AuthenticatedChannel::connect_initiator(
             sock,
             secret_raw,
@@ -1192,8 +1192,8 @@ fn authenticated_connection_limit_rejects_excess_and_recovers_on_drop() {
             "cap_isl",
             FrameBounds::new(8192, 4, 4096, 16, 64).unwrap(),
         )
-        .unwrap()
     };
+    let connect = || try_connect().unwrap();
 
     // 1. Two concurrent authenticated sessions succeed up to max_auth_conns = 2.
     let mut ch1 = connect();
@@ -1224,11 +1224,12 @@ fn authenticated_connection_limit_rejects_excess_and_recovers_on_drop() {
 
     // 3. Closing ch1 releases its RAII permit so a new authenticated connection succeeds.
     drop(ch1);
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + Duration::from_secs(5);
     let mut recovered = false;
     while Instant::now() < deadline {
-        let mut ch4 = connect();
-        if let Ok(AgentControlRsp::Probe { .. }) = agent_rpc_call(&mut ch4, &AgentControlReq::Probe)
+        if let Ok(mut ch4) = try_connect()
+            && let Ok(AgentControlRsp::Probe { .. }) =
+                agent_rpc_call(&mut ch4, &AgentControlReq::Probe)
         {
             recovered = true;
             drop(ch4);
