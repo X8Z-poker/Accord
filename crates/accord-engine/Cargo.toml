@@ -1,0 +1,16 @@
+[package]
+name = "accord-engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Subprocess ACRD v1 stage runtime, multi-stage coordinator, vault cache, OS guard, and shm:// transport for Accord"
+
+[dependencies]
+accord-wire = { path = "../accord-wire" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+accord-wire-c = { path = "../accord-wire-c" }

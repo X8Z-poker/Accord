@@ -1,0 +1,12 @@
+[package]
+name = "accord-probe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-heavy-dep multi-vendor OS, CPU, GPU, memory, disk, and plugin hardware probe for Accord"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,12 @@
+[package]
+name = "accord-config"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Resource budget (% / free:% / bytes / margin) and cluster topology configuration for Accord"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,13 @@
+[package]
+name = "accord-planner"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Multi-tier, weight-proportional, spill-guarded contiguous stage planner for Accord"
+
+[dependencies]
+accord-config = { path = "../accord-config" }
+accord-gguf = { path = "../accord-gguf" }
+anyhow.workspace = true
+serde.workspace = true
