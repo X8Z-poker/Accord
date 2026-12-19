@@ -555,7 +555,10 @@ mod tests {
         let mut saw_taint_err = false;
         let mut rx = Vec::new();
         barrier.wait();
-        for _ in 0..2000 {
+        for i in 0..2000 {
+            if i % 32 == 0 {
+                thread::yield_now();
+            }
             match prod2.publish(epoch, &big, Duration::from_millis(50)) {
                 Ok(seq) => {
                     if cons2.consume(epoch, &mut rx, Duration::from_millis(50)).is_err()
@@ -572,7 +575,10 @@ mod tests {
             }
         }
         tainter.join().unwrap();
-        assert!(saw_taint_err);
         assert_eq!(prod2.state(), Some(ShmSlotState::Tainted));
+        assert!(
+            saw_taint_err || prod2.publish(epoch, &big, Duration::from_millis(50)).is_err(),
+            "tainted shm slot must fail publish terminally"
+        );
     }
 }

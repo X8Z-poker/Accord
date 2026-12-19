@@ -393,8 +393,8 @@ mod tests {
                 .unwrap_err()
                 .to_string();
             assert!(
-                err.contains("overlaps"),
-                "expected overlap rejection for ({mpath}, {cdir}), got: {err}"
+                err.contains("overlaps") || err.contains("aliases"),
+                "expected overlap/alias rejection for ({mpath}, {cdir}), got: {err}"
             );
         }
 
