@@ -59,10 +59,10 @@ Windows 11 メイン PC（RTX 4070 Ti SUPER 16 GiB / 64 GiB RAM）、Ubuntu 24.0
 | 同一 `llama.cpp` での `ggml-rpc` 比較 | `Qwen3.6-35B-A3B`（`Q4_K_M`、25+15 層、1GbE） | 同一条件（ドラフタなし）：PP 22.95（1.51×）/ EP 27.00（1.78×）対 ggml-rpc 15.21 tok/s。Accord PP+MTP は 33.70 tok/s。初回ロード 78.2 s（PP）/ 96.6 s（EP）対 83.6 s、再起動 8.3 s（PP）/ 12.9 s（EP・5.87 GiB キャッシュ検証）対 83.6 s（-c 時 39.0 s）。 |
 | `Strata` と `llama.cpp` の異種エンジン合体 | `Qwen4-35B-A3B`（`UD-Q4_K_XL`）、PC `Strata` + ミニ PC `llamacpp`（PP、1GbE） | 49.4 tok/s（pp8192 219 tok/s）、ホスト空き RAM 28.5 GiB 維持（sanity 6/6、T=0 反復ループ 1/12 件）。単機 Strata 対照は 112.5 tok/s、出力崩れ 0/24 件（T=0・T=0.7）、sanity 5/6（詳細は BENCHMARKS.md）。 |
 | 通信量子化（`q8_0`）の精度影響 | `Qwen4-35B-A3B`（934 tok）、`q8_0`（`f32` 比 約 1/3.8、約 73% 削減） | PP Mean KLD 8.60e-4（単機 CUDA/CPU 差 2.43e-2 の約 1/28）、EP 2.09e-2（ΔPPL +0.85%、35B のみ計測）。 |
-| メイン PC の空き RAM を残した 125B 実行 | `Qwen3.8-Flash-Next` 125B（`UD-IQ4_XS`）、PC `Strata` 30 GiB + ミニ PC `llamacpp` 22 GiB（EP、1GbE） | EMA 適用時 real 43.7 tok/s・pp8192 1,002（プロファイルなし 31.1）、ホスト空き RAM 14.1 GiB 維持。同一 30 GiB 上限の上流単機 Strata 既定（19.4 tok/s、空き 17.5 GiB）の 2.26×（単機 Accord 30 GiB でも 41.5 tok/s・2.14×）で、無制限の上流単機 Strata 既定（43.6 tok/s、空き 0.33 GiB）と同等。短文 TTFT は上流優位。 |
+| メイン PC の空き RAM を残した 125B 実行 | `Qwen3.8-Flash-Next` 125B（`UD-IQ4_XS`）、PC `Strata` 30 GiB + ミニ PC `llamacpp` 22 GiB（EP、1GbE） | EMA 適用時 real 43.7 tok/s・pp8192 1,002（プロファイルなし 31.1）、ホスト空き RAM 14.1 GiB 維持。同一 30 GiB 上限の公式 `Strata`（`v0.2.32` / エンジン `0.1.81`）既定（19.4 tok/s、空き 17.5 GiB）の 2.26×（単機 Accord 30 GiB でも 41.5 tok/s・2.14×）で、無制限の公式 `Strata` 既定（43.6 tok/s、空き 0.33 GiB）と同等。短文 TTFT は公式 `Strata` 優位。 |
 | 4 OS × 4 アクセラレータの異種統合 | `Qwen3.8-Flash-Next` 125B（`UD-IQ4_XS` + `DFlash2`：Win11 CUDA + Linux CPU + iPad Metal + Android Hexagon NPU） | 4 OS EP は 30.4 tok/s（pp8192 925 tok/s、ホスト空き RAM 19.5 GiB）で、同一ドラフタの 4 OS PP（14.7 tok/s、pp8192 65 tok/s、空き 14.3 GiB）に対しデコード 2.07×・長文 prefill 14.1×。出力崩れ 0 件（sanity 6/6）。 |
 
-1 台の GPU VRAM や余裕のある単機 RAM に収まるなら、分割しない方が高速です。たとえば単機実行では Qwen3.6-35B-A3B Q4_K_M（llama.cpp）が 61.2 tok/s、Qwen4-35B-A3B UD-Q4_K_XL（Strata）が 112.5 tok/s、125B は Accord 単機（accord-engine-strata、起動前空き 57 GiB・実行中最小空き 1.98 GiB）が 51.1 tok/s、上流 Strata 直接実行が 43.6 tok/s でした。詳細な条件・プロファイルなし基準・CV%・メモリ内訳・注意点は [docs/BENCHMARKS.md](docs/BENCHMARKS.md) にまとめています。
+1 台の GPU VRAM や余裕のある単機 RAM に収まるなら、分割しない方が高速です。たとえば単機実行では Qwen3.6-35B-A3B Q4_K_M（llama.cpp）が 61.2 tok/s、Qwen4-35B-A3B UD-Q4_K_XL（Strata）が 112.5 tok/s、125B は Accord 単機（accord-engine-strata、起動前空き 57 GiB・実行中最小空き 1.98 GiB）が 51.1 tok/s、公式 `Strata`（`v0.2.32` / エンジン `0.1.81`）直接実行が 43.6 tok/s でした。詳細な条件・プロファイルなし基準・CV%・メモリ内訳・注意点は [docs/BENCHMARKS.md](docs/BENCHMARKS.md) にまとめています。
 
 ---
 
@@ -80,13 +80,13 @@ Windows 11 メイン PC（RTX 4070 Ti SUPER 16 GiB / 64 GiB RAM）、Ubuntu 24.0
 
 - 2 台目にも十分な VRAM や高速メモリがある環境で、システム RAM へのオフロードを減らした構成。
 - 大容量・中帯域の機材（DGX Spark / Strix Halo / 大容量 Mac など）と、小容量・高帯域の GPU PC（NVIDIA GPU 搭載機など）を組み合わせた役割分担。
-- NVIDIA GPU（CUDA）と AMD GPU（Vulkan / ROCm）、中古 Xeon 大容量 RAM 機、コンテナ隔離した旧世代 GPU（Tesla P40 / V100 など）の別プロセス混在。
+- 異なるメーカーや世代の GPU（NVIDIA CUDA と AMD Vulkan / ROCm、コンテナ等で環境を分けた Tesla P40 / V100 などの旧世代 GPU）や、大容量 RAM の Xeon 機を組み合わせた構成。
 
-**非推奨・非対応の目安**: Android（RAM 6 GB 以下）、iOS / iPadOS（RAM 4 GB 以下）、Raspberry Pi 4 以下または RAM 4 GB 以下の SBC、旧 Celeron / Atom 搭載の省電力 NAS は、OS によるメモリ強制終了や帯域不足のため非推奨・非対応です。OS・セットアップの基本事項は [docs/AI_SETUP.md](docs/AI_SETUP.md) を参照してください。
+**非推奨・非対応の目安**: Android（RAM 6 GB 以下）、iOS / iPadOS（RAM 4 GB 以下）、Raspberry Pi 4 以下または RAM 4 GB 以下の SBC、旧 Celeron / Atom 搭載の省電力 NAS などは、OS によるメモリ強制終了や帯域不足のため非推奨・非対応です。OS・セットアップの基本事項は [docs/AI_SETUP.md](docs/AI_SETUP.md) を参照してください。
 
 ### 追加プラグインが必要な拡張
 
-`ACRD` / C-ABI v4 の設計上は接続可能ですが、対応プラグインやアダプタの実装が別途必要な領域です。
+`ACRD` / C-ABI v4 の設計上は接続可能ですが、対応プラグインやアダプタの実装が別途必要です。
 
 - 新規エンジンの接続：Accord 本体はモデル構造を持たないため、新しい推論エンジンを C-ABI v4 に対応させれば本体を改修せずに利用できます。
 - 既存クラスタエンジンの統合：境界の途中結果を受け渡すアダプタを実装すれば、InfiniBand・NVLink・RDMA 等を使う既存エンジン（`vLLM` / `SGLang` 等）も、内部の通信最適化を保ったまま 1 つのステージやワーカーとして扱えます。現時点の別配布プラグインは `llama.cpp` 系と `Strata` です。
