@@ -1,0 +1,21 @@
+/target/
+/dist/
+/plugins_src/
+/.accord-toolchain/
+**/*.rs.bk
+*.gguf
+*.pack
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+
+# Android worker APK build artifacts & staged native binaries
+mobile/android/app/src/main/jniLibs/
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+
+# iOS/iPadOS worker build artifacts
+mobile/ios/build/

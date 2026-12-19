@@ -1,0 +1,14 @@
+[package]
+name = "accord-wire-c"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Thin C-ABI worker server for ACRD 0.6.0, wrapping accord-wire auth, bounds, 64B alignment, and codecs"
+
+[lib]
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+accord-wire = { path = "../accord-wire", default-features = false }
+anyhow.workspace = true

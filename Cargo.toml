@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/accord-config",
+    "crates/accord-gguf",
+    "crates/accord-probe",
+    "crates/accord-planner",
+    "crates/accord-wire",
+    "crates/accord-wire-c",
+    "crates/accord-engine",
+    "crates/accord-cli",
+    "crates/accord-ios-agent",
+    "crates/accord-usb-bridge",
+]
+
+[workspace.package]
+version = "0.6.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/X8Z-poker/Accord"
+
+[workspace.dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+half = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

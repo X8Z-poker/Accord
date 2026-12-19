@@ -1,0 +1,19 @@
+[package]
+name = "accord-wire"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "1-window-1-roundtrip ACRD v1 stage protocol and activation codecs (MIT, engine-neutral)"
+
+[features]
+default = ["agent-rpc"]
+# Accord reference coordinator's Island Agent lifecycle, pairing, and slice-transfer layer (op = 32..35).
+# Disable default features (`default-features = false`) for pure engine-neutral ACRD v1 inference bus only.
+agent-rpc = []
+
+[dependencies]
+anyhow.workspace = true
+half.workspace = true
+serde.workspace = true
+serde_json.workspace = true
