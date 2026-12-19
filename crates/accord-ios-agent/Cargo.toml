@@ -1,0 +1,20 @@
+[package]
+name = "accord-ios-agent"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Single-staticlib C-ABI bridge embedding Accord Island Agent and ACRD wire server for iOS/iPadOS"
+
+[lib]
+name = "accord_ios_agent"
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+accord-cli = { path = "../accord-cli" }
+accord-probe = { path = "../accord-probe" }
+accord-wire = { path = "../accord-wire" }
+accord-wire-c = { path = "../accord-wire-c" }
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true

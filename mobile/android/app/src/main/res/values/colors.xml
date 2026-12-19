@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="accord_primary">#1D4ED8</color>
+    <color name="accord_on_primary">#FFFFFF</color>
+    <color name="accord_secondary">#0F766E</color>
+
+    <color name="status_idle_bg">#475569</color>
+    <color name="status_running_bg">#15803D</color>
+    <color name="status_selftest_bg">#1D4ED8</color>
+    <color name="status_pass_bg">#15803D</color>
+    <color name="status_fail_bg">#B91C1C</color>
+
+    <color name="banner_info_bg">#1A1D4ED8</color>
+    <color name="banner_info_stroke">#4D1D4ED8</color>
+    <color name="banner_warn_bg">#26D97706</color>
+    <color name="banner_warn_stroke">#80D97706</color>
+
+    <color name="log_viewer_bg">#0F172A</color>
+    <color name="log_viewer_text">#E2E8F0</color>
+    <color name="standby_overlay_bg">#000000</color>
+    <color name="standby_hint_text">#525252</color>
+
+    <color name="launcher_bg">#0F172A</color>
+    <color name="launcher_fg">#38BDF8</color>
+</resources>

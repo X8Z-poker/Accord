@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Accord</string>
+    <string name="header_subtitle">Distributed Inference Node</string>
+
+    <string name="status_idle">Idle</string>
+    <string name="status_standby">Standby</string>
+    <string name="status_selftest">Self-Test</string>
+
+    <string name="banner_fg_bg_info">Runs in a Foreground Service with partial WakeLock and low-latency Wi-Fi lock. Handles both Stage and EP workloads automatically when paired with an Accord host.</string>
+
+    <!-- Primary Control Card -->
+    <string name="section_primary_control">Node Control</string>
+    <string name="btn_start_node">Start</string>
+    <string name="btn_stop_node">Stop</string>
+    <string name="btn_pair_host">Pair Host…</string>
+    <string name="btn_low_power_standby">Low-Power Standby</string>
+    <string name="standby_overlay_hint">Low-Power Standby\nTap anywhere to wake screen</string>
+    <string name="label_paired_hosts">Paired Hosts</string>
+    <string name="paired_hosts_empty">No paired hosts yet.</string>
+
+    <!-- USB AOA Direct Bridge -->
+    <string name="section_usb_aoa">USB AOA Direct Bridge</string>
+    <string name="usb_status_disconnected">DISCONNECTED</string>
+    <string name="usb_status_waiting">WAITING</string>
+    <string name="usb_status_connected">CONNECTED</string>
+    <string name="usb_status_error">ERROR</string>
+    <string name="switch_usb_aoa_auto">Auto-connect USB AOA</string>
+    <string name="btn_usb_connect">Connect USB</string>
+    <string name="btn_usb_disconnect">Disconnect USB</string>
+
+    <!-- Diagnostics -->
+    <string name="section_diagnostics">System Diagnostics</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="label_ram">RAM</string>
+    <string name="label_thermal">Thermal</string>
+    <string name="label_battery">Battery</string>
+    <string name="switch_thermal_guard">Thermal Guard (auto-stop at Severe)</string>
+    <string name="switch_charging_guard">Charging Guard (auto-stop if unplugged &amp; low)</string>
+    <string name="hint_low_battery_pct">Low Battery %</string>
+
+    <!-- Advanced Settings (Collapsible) -->
+    <string name="section_advanced">Advanced Settings</string>
+    <string name="toggle_show">Show ▾</string>
+    <string name="toggle_hide">Hide ▴</string>
+
+    <string name="subsection_identity_ports">Identity &amp; Ports</string>
+    <string name="hint_island_name">Island ID</string>
+    <string name="helper_island_name">Allowed: A-Z, a-z, 0-9, _, - (1–64 chars; spaces become \'-\')</string>
+    <string name="hint_bind_port">Agent Bind Port</string>
+    <string name="hint_stage_port">Stage Port (0 = auto)</string>
+    <string name="hint_expert_port">Expert Port (0 = auto)</string>
+
+    <string name="subsection_engine_ep">Local Engine &amp; EP Settings</string>
+    <string name="label_backend">Backend</string>
+    <string name="label_hexagon_transcode">Hexagon Transcode</string>
+    <string name="hexagon_transcode_off">Off</string>
+    <string name="hexagon_transcode_lossless">Lossless</string>
+    <string name="hexagon_transcode_approx">Approx</string>
+    <string name="hint_hexagon_transcode_off">Off: native Hexagon formats only (ignored by engines without transcode support).</string>
+    <string name="hint_hexagon_transcode_lossless">Lossless (default): exact IQ4_XS/IQ3_S/IQ3_XXS expansion (0% loss).</string>
+    <string name="hint_hexagon_transcode_approx">Approx: compact IQ3_XXS-&gt;Q4_K + IQ2_S-&gt;Q6_K (for 48L UD-IQ4_XS).</string>
+    <string name="hint_threads">CPU Threads</string>
+    <string name="switch_ep_cache">Enable Local SSD Cache (default OFF)</string>
+    <string name="hint_ep_cache_max_gib">Max Cache (GiB)</string>
+    <string name="label_ep_cache_size">EP Cache</string>
+    <string name="btn_clear_ep_cache">Clear EP Cache</string>
+
+    <string name="subsection_maintenance">Cache &amp; Pairing Maintenance</string>
+    <string name="label_stage_cache">Stage Slice Cache</string>
+    <string name="btn_clear_stage_cache">Clear Stage Cache</string>
+    <string name="btn_unlink_all">Unlink All Hosts</string>
+
+    <string name="subsection_diagnostics_tools">Engine Self-Test</string>
+    <string name="btn_run_selftest">Test Engine</string>
+    <string name="selftest_not_run">NOT RUN</string>
+    <string name="selftest_running">RUNNING</string>
+    <string name="selftest_pass">PASS</string>
+    <string name="selftest_fail">FAIL</string>
+
+    <string name="btn_copy">Copy</string>
+
+    <!-- Recent Logs -->
+    <string name="section_logs">Recent Logs</string>
+    <string name="filter_all">All</string>
+    <string name="filter_errors">Errors</string>
+    <string name="switch_autoscroll">Auto-scroll</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_clear">Clear</string>
+    <string name="logs_empty">No logs yet.</string>
+
+    <!-- Pair Dialog -->
+    <string name="dialog_pair_title">Pair With Accord Host</string>
+    <string name="dialog_pair_message">Stops any active standby agent, pairs with the host using the 8-char Base32 code, and enters standby inside the foreground service.</string>
+    <string name="hint_pair_host_addr">Host Address (e.g. 192.0.2.10:30551)</string>
+    <string name="hint_pair_join_code">8-char Pair Code (XXXX-XXXX)</string>
+    <string name="hint_pair_island_name">Island ID (e.g. android-worker)</string>
+    <string name="btn_pair_and_start">Pair &amp; Start</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <!-- Foreground Service Notification -->
+    <string name="notif_channel_name">Accord Service</string>
+    <string name="notif_channel_desc">Keeps the Accord inference node and USB AOA bridge active while running.</string>
+    <string name="notif_action_stop">Stop</string>
+</resources>

@@ -1,0 +1,61 @@
+# XcodeGen specification for Accord (iOS / iPadOS 17.0+, arm64)
+# MIT License.
+
+name: Accord
+
+options:
+  bundleIdPrefix: com.pokanymous
+  deploymentTarget:
+    iOS: "17.0"
+  xcodeVersion: "15.4"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTED_PLATFORMS: iphoneos
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: "NO"
+    ENABLE_BITCODE: "NO"
+    ACCORD_REPO_ROOT: "$(PROJECT_DIR)/../.."
+    ACCORD_IOS_LIB_DIR: "$(PROJECT_DIR)/build/libs"
+    ACCORD_IOS_ENGINE_LDFLAGS: "-laccord_ios_engine"
+    ACCORD_IOS_BUNDLE_ID: "com.pokanymous.accord"
+
+targets:
+  Accord:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: Sources
+    # Keep Info.plist and Accord.entitlements referenced via build settings
+    # rather than XcodeGen `info:` / `entitlements:` blocks so XcodeGen never
+    # overwrites our hand-authored plist keys or strips increased-memory-limit.
+    settings:
+      base:
+        PRODUCT_NAME: Accord
+        PRODUCT_BUNDLE_IDENTIFIER: "$(ACCORD_IOS_BUNDLE_ID)"
+        INFOPLIST_FILE: Resources/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Resources/Accord.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/AccordBridge.h
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(ACCORD_REPO_ROOT)/crates/accord-ios-agent/include"
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(ACCORD_IOS_LIB_DIR)"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-ObjC"
+          - "-laccord_ios_agent"
+          - "$(ACCORD_IOS_ENGINE_LDFLAGS)"
+          - "-lc++"
+    dependencies:
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: Accelerate.framework
+      - sdk: Foundation.framework
+      - sdk: UIKit.framework
