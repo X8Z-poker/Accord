@@ -1,0 +1,26 @@
+[package]
+name = "accord-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Command-line planner, GGUF inspector, slicer, probe, island agent, and OpenAI gateway for Accord"
+
+[[bin]]
+name = "accord"
+path = "src/main.rs"
+
+[dependencies]
+accord-config = { path = "../accord-config" }
+accord-engine = { path = "../accord-engine" }
+accord-gguf = { path = "../accord-gguf" }
+accord-planner = { path = "../accord-planner" }
+accord-probe = { path = "../accord-probe" }
+accord-wire = { path = "../accord-wire" }
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+accord-wire-c = { path = "../accord-wire-c" }

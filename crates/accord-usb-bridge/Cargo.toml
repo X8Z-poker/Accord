@@ -1,0 +1,21 @@
+[package]
+name = "accord-usb-bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Windows WinUSB AOA raw bulk to local TCP bridge and benchmark tool for Accord"
+
+[lib]
+name = "accord_usb_bridge"
+path = "src/lib.rs"
+
+[[bin]]
+name = "accord-usb-bridge"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
