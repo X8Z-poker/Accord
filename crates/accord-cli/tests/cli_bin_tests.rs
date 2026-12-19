@@ -228,6 +228,11 @@ fn bin_dry_run_json_malformed_env_redaction_and_dev_agent_handoff() {
     let secret_file = dir.join("selected.key");
     let captured_out = dir.join("captured.txt");
     std::fs::write(&secret_file, "SELECTED_HANDOFF_SECRET_42\n").unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&secret_file, std::fs::Permissions::from_mode(0o600)).unwrap();
+    }
 
     let helper_script = dir.join("check_handoff.py");
     let py_code = format!(
@@ -307,7 +312,12 @@ fn bin_setup_status_doctor_and_model_ls_isolated_accord_home() {
         .unwrap();
     assert!(setup.status.success(), "setup failed: {}", String::from_utf8_lossy(&setup.stderr));
     assert!(home.join("local.toml").is_file());
-    assert!(home.join("groups").join("default.toml").is_file());
+    let setup_stdout = String::from_utf8_lossy(&setup.stdout);
+    if setup_stdout.contains("No local GPU/APU detected; skipped Host group config synthesis") {
+        assert!(!home.join("groups").join("default.toml").exists());
+    } else {
+        assert!(home.join("groups").join("default.toml").is_file());
+    }
 
     // 2. `accord status --local --json` reports local machine RAM and [local] settings.
     let status = Command::new(accord_bin())

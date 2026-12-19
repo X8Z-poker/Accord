@@ -71,7 +71,7 @@ If a model fits in one GPU's VRAM or in spare host RAM on a single PC, running w
 ### Implemented and Verified
 
 - Multi-device single inference: pool PCs, tablets, and phones to run models that do not fit in one device's memory.
-- Small and mixed hardware: add phone NPUs, 8 GiB tablets, and GPU-less mini-PCs as workers.
+- Small and mixed hardware: add phone NPUs (Snapdragon 8s Gen 4 / Hexagon HTP v73), 8 GiB tablets (iPad Air M3), and GPU-less mini-PCs (Ryzen 7 5825U) as workers (see [docs/BENCHMARKS.md](docs/BENCHMARKS.md)).
 - Cross-OS connections: connect Windows, Linux, iPadOS, and Android with the same workflow wherever `ACRD` traffic can pass. macOS is build-supported, but unverified on maintainer hardware.
 
 ### Implemented, Unmeasured on Maintainer Hardware
@@ -80,9 +80,9 @@ These setups are supported by the design and implementation of `Accord` and the 
 
 - Setups where a second machine also has enough VRAM or fast memory to cut down offloading to system RAM.
 - Splitting roles between high-capacity, moderate-bandwidth machines (such as DGX Spark, Strix Halo, or high-memory Macs) and smaller-memory, high-bandwidth GPU PCs (such as NVIDIA GPU desktops).
-- Combining GPUs from different vendors or generations (such as NVIDIA CUDA with AMD Vulkan / ROCm, or older GPUs like Tesla P40 / V100 isolated in separate containers) and high-RAM Xeon machines.
+- Combining GPUs from different vendors or generations (such as NVIDIA CUDA with AMD Vulkan / ROCm, or older GPUs like Tesla P40 / V100 isolated in separate containers) and high-RAM Xeon machines, either across separate machines or as separate worker processes on the same host.
 
-**Not recommended or unsupported**: Android devices with 6 GB RAM or less, iOS / iPadOS devices with 4 GB RAM or less, Raspberry Pi 4 or older (or any SBC with 4 GB RAM or less), and similar devices such as older low-power Celeron / Atom NAS units are not recommended or unsupported due to OS out-of-memory kills and low bandwidth. See [docs/AI_SETUP.md](docs/AI_SETUP.md) for OS and setup essentials.
+**Not recommended**: Android devices with 6 GB RAM or less, iOS / iPadOS devices with 4 GB RAM or less, Raspberry Pi 4 or older (or any SBC with 4 GB RAM or less), and similar devices such as older low-power Celeron / Atom NAS units are not recommended due to OS out-of-memory kills and low bandwidth. See [docs/AI_SETUP.md](docs/AI_SETUP.md) for OS and setup essentials.
 
 ### Extensions Requiring Additional Plugins
 

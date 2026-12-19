@@ -71,7 +71,7 @@ Windows 11 メイン PC（RTX 4070 Ti SUPER 16 GiB / 64 GiB RAM）、Ubuntu 24.0
 ### 実装・検証済み
 
 - 複数端末での単一推論：PC・タブレット・スマートフォンを束ね、1 台のメモリに収まらないモデルを実行できます。
-- 小型・異種計算資源の統合：スマートフォンの NPU、8 GiB タブレット、GPU 非搭載のミニ PC をワーカーとして組み込めます。
+- 小型・異種計算資源の統合：スマートフォンの NPU（Snapdragon 8s Gen 4 / Hexagon HTP v73）、8 GiB タブレット（iPad Air M3）、GPU 非搭載のミニ PC（Ryzen 7 5825U）をワーカーとして組み込めます（詳細は [docs/BENCHMARKS.md](docs/BENCHMARKS.md)）。
 - OS を跨いだ接続：`ACRD` 通信が可能であれば、Windows・Linux・iPadOS・Android を共通手順で接続できます。macOS はビルドに対応していますが、メンテナ環境では未検証です。
 
 ### 実装済み・メンテナ環境で未計測
@@ -80,9 +80,9 @@ Windows 11 メイン PC（RTX 4070 Ti SUPER 16 GiB / 64 GiB RAM）、Ubuntu 24.0
 
 - 2 台目にも十分な VRAM や高速メモリがある環境で、システム RAM へのオフロードを減らした構成。
 - 大容量・中帯域の機材（DGX Spark / Strix Halo / 大容量 Mac など）と、小容量・高帯域の GPU PC（NVIDIA GPU 搭載機など）を組み合わせた役割分担。
-- 異なるメーカーや世代の GPU（NVIDIA CUDA と AMD Vulkan / ROCm、コンテナ等で環境を分けた Tesla P40 / V100 などの旧世代 GPU）や、大容量 RAM の Xeon 機を組み合わせた構成。
+- 異なるメーカーや世代の GPU（NVIDIA CUDA と AMD Vulkan / ROCm、コンテナ等で環境を分けた Tesla P40 / V100 などの旧世代 GPU）や、大容量 RAM の Xeon 機を、別マシンまたは同一 PC 上の別ワーカープロセスとして組み合わせた構成。
 
-**非推奨・非対応の目安**: Android（RAM 6 GB 以下）、iOS / iPadOS（RAM 4 GB 以下）、Raspberry Pi 4 以下または RAM 4 GB 以下の SBC、旧 Celeron / Atom 搭載の省電力 NAS などは、OS によるメモリ強制終了や帯域不足のため非推奨・非対応です。OS・セットアップの基本事項は [docs/AI_SETUP.md](docs/AI_SETUP.md) を参照してください。
+**非推奨の目安**: Android（RAM 6 GB 以下）、iOS / iPadOS（RAM 4 GB 以下）、Raspberry Pi 4 以下または RAM 4 GB 以下の SBC、旧 Celeron / Atom 搭載の省電力 NAS などは、OS によるメモリ強制終了や帯域不足のため非推奨です。OS・セットアップの基本事項は [docs/AI_SETUP.md](docs/AI_SETUP.md) を参照してください。
 
 ### 追加プラグインが必要な拡張
 
