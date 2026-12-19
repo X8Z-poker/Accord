@@ -1,0 +1,130 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTC_WRAPPER: ""
+
+jobs:
+  build:
+    name: Build (${{ matrix.target_label }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target_label: x86_64-linux
+            archive_ext: tar.gz
+          - os: windows-latest
+            target_label: x86_64-windows
+            archive_ext: zip
+          - os: macos-15
+            target_label: aarch64-macos
+            archive_ext: tar.gz
+            rust_target: aarch64-apple-darwin
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run workspace tests
+        run: cargo test --locked --workspace
+
+      - name: Build pure-MIT accord release binary (Linux)
+        if: runner.os == 'Linux'
+        run: cargo build --release --locked --bin accord
+
+      - name: Build pure-MIT accord release binary (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          rustup target add ${{ matrix.rust_target }}
+          cargo build --release --locked --target ${{ matrix.rust_target }} --bin accord
+
+      - name: Build pure-MIT accord release binaries (Windows)
+        if: runner.os == 'Windows'
+        run: cargo build --release --locked --bin accord --bin accord-usb-bridge
+
+      - name: Package Linux archive
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          ./target/release/accord --version
+          STAGE="accord-${GITHUB_REF_NAME}-${{ matrix.target_label }}"
+          mkdir -p "dist/${STAGE}"
+          cp target/release/accord LICENSE README.md README.ja.md CHANGELOG.md SECURITY.md "dist/${STAGE}/"
+          cp -r docs "dist/${STAGE}/"
+          tar -C dist -czf "dist/${STAGE}.tar.gz" "${STAGE}"
+
+      - name: Package macOS archive
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          ./target/${{ matrix.rust_target }}/release/accord --version
+          STAGE="accord-${GITHUB_REF_NAME}-${{ matrix.target_label }}"
+          mkdir -p "dist/${STAGE}"
+          cp "target/${{ matrix.rust_target }}/release/accord" LICENSE README.md README.ja.md CHANGELOG.md SECURITY.md "dist/${STAGE}/"
+          cp -r docs "dist/${STAGE}/"
+          COPYFILE_DISABLE=1 tar -C dist -czf "dist/${STAGE}.tar.gz" "${STAGE}"
+
+      - name: Package Windows archive
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          .\target\release\accord.exe --version
+          .\target\release\accord-usb-bridge.exe --version
+          $stage = "accord-$($env:GITHUB_REF_NAME)-${{ matrix.target_label }}"
+          New-Item -ItemType Directory -Force -Path "dist\$stage" | Out-Null
+          Copy-Item target\release\accord.exe, target\release\accord-usb-bridge.exe, LICENSE, README.md, README.ja.md, CHANGELOG.md, SECURITY.md "dist\$stage\"
+          Copy-Item -Recurse -Path docs -Destination "dist\$stage\"
+          Compress-Archive -Path "dist\$stage" -DestinationPath "dist\$stage.zip" -Force
+
+      - name: Upload release asset
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.target_label }}
+          path: dist/accord-*.${{ matrix.archive_ext }}
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        working-directory: release-assets
+        run: |
+          sha256sum accord-*.tar.gz accord-*.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        working-directory: release-assets
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GH_REPO}" \
+            accord-*.tar.gz \
+            accord-*.zip \
+            SHA256SUMS.txt \
+            --title "Accord ${GITHUB_REF_NAME}" \
+            --generate-notes

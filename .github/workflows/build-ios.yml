@@ -1,0 +1,101 @@
+name: Build Accord iOS IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine_repo:
+        description: "Compatible Accord engine repository in owner/repo format (leave empty for <current-owner>/accord-engine-llamacpp)"
+        required: false
+        default: ""
+        type: string
+      engine_ref:
+        description: "Engine git branch, tag, or commit SHA (default: main)"
+        required: false
+        default: "main"
+        type: string
+      engine_target:
+        description: "Optional CMake static worker target name (leave empty for auto-detect)"
+        required: false
+        default: ""
+        type: string
+      bundle_id:
+        description: "Optional iOS bundle identifier override (default: com.pokanymous.accord)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  ios-unsigned-ipa:
+    name: Build iOS/iPadOS 17.0+ Unsigned IPA (Metal)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout Accord
+        uses: actions/checkout@v4
+        with:
+          path: Accord
+
+      - name: Checkout Compatible Engine
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.engine_repo != '' && inputs.engine_repo || format('{0}/accord-engine-llamacpp', github.repository_owner) }}
+          ref: ${{ inputs.engine_ref }}
+          token: ${{ github.token }}
+          persist-credentials: false
+          path: engine
+
+      - name: Install Rust aarch64-apple-ios target
+        run: |
+          rustup target add aarch64-apple-ios
+          rustc --version
+          cargo --version
+
+      - name: Install XcodeGen, CMake, and Ninja
+        run: |
+          brew install xcodegen cmake ninja
+          xcodebuild -version
+          xcodegen --version
+          cmake --version
+          ninja --version
+
+      - name: Build Accord-ios-unsigned.ipa
+        env:
+          INPUT_ENGINE_TARGET: ${{ inputs.engine_target }}
+          INPUT_BUNDLE_ID: ${{ inputs.bundle_id }}
+        run: |
+          EXTRA_ARGS=()
+          if [[ -n "${INPUT_ENGINE_TARGET}" ]]; then
+            EXTRA_ARGS+=(--engine-target "${INPUT_ENGINE_TARGET}")
+          fi
+          if [[ -n "${INPUT_BUNDLE_ID}" ]]; then
+            EXTRA_ARGS+=(--bundle-id "${INPUT_BUNDLE_ID}")
+          fi
+
+          bash "${GITHUB_WORKSPACE}/Accord/mobile/ios/build-ios-ipa.sh" \
+            --accord-dir "${GITHUB_WORKSPACE}/Accord" \
+            --engine-dir "${GITHUB_WORKSPACE}/engine" \
+            --build-dir "${RUNNER_TEMP}/accord-ios-build" \
+            --out-dir "${RUNNER_TEMP}/accord-ios-out" \
+            "${EXTRA_ARGS[@]}"
+
+          cp "${RUNNER_TEMP}/accord-ios-out/Accord-ios-unsigned.ipa.sha256" \
+             "${RUNNER_TEMP}/accord-ios-out/SHA256SUMS.txt"
+          ls -lh "${RUNNER_TEMP}/accord-ios-out"
+          cat "${RUNNER_TEMP}/accord-ios-out/SHA256SUMS.txt"
+
+      - name: Upload iOS Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Accord-ios-unsigned-ipa
+          path: |
+            ${{ runner.temp }}/accord-ios-out/Accord-ios-unsigned.ipa
+            ${{ runner.temp }}/accord-ios-out/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Community Benchmark & Hardware Reports (accord-bench)
+    url: https://github.com/X8Z-poker/accord-bench
+    about: Share sanitized accord_bench.py results and reference cluster.toml setups via PR (supports AI coding agents via AGENTS.md / CLAUDE.md).
+  - name: Security Vulnerability
+    url: https://github.com/X8Z-poker/Accord/security/advisories/new
+    about: Please report security vulnerabilities privately through GitHub Security Advisories rather than opening a public issue.

@@ -1,0 +1,261 @@
+name: Build Accord Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      # CMake runs arbitrary build scripts; run only against trusted repositories.
+      engine_repo:
+        description: "Git repository URL of an ACRD-compatible engine plugin (CMake runs arbitrary build scripts; run only against trusted repositories)"
+        required: true
+        type: string
+      engine_ref:
+        description: "Git branch, tag, or commit in engine_repo"
+        required: false
+        default: "main"
+        type: string
+      engine_name:
+        description: "Engine plugin symlink name inside ACCORD_HOME/plugins (must start with accord-engine-)"
+        required: false
+        default: "accord-engine-llamacpp"
+        type: string
+      engine_cmake_args:
+        description: "Optional extra CMake configure flags (space-separated, e.g. -DFOO=ON -DBAR=OFF)"
+        required: false
+        default: ""
+        type: string
+      engine_target:
+        description: "Optional CMake build target name (leave blank to build default targets)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  ANDROID_API_LEVEL: "28"
+  ANDROID_COMPILE_SDK: "36"
+  ANDROID_NDK_VERSION: "27.2.12479018"
+  CARGO_TERM_COLOR: always
+  RUSTC_WRAPPER: ""
+
+jobs:
+  build-apk:
+    name: Build Android arm64-v8a APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Accord
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components and NDK
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager \
+            "platforms;android-${ANDROID_COMPILE_SDK}" \
+            "build-tools;36.0.0" \
+            "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_SDK_ROOT}/ndk/${ANDROID_NDK_VERSION}" >> "${GITHUB_ENV}"
+
+      - name: Set up Gradle 8.11
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Install Rust stable and aarch64-linux-android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build accord CLI and accord-wire-c for aarch64-linux-android
+        shell: bash
+        run: |
+          TOOLCHAIN="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC_aarch64_linux_android="${TOOLCHAIN}/aarch64-linux-android${ANDROID_API_LEVEL}-clang"
+          export CXX_aarch64_linux_android="${TOOLCHAIN}/aarch64-linux-android${ANDROID_API_LEVEL}-clang++"
+          export AR_aarch64_linux_android="${TOOLCHAIN}/llvm-ar"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="${CC_aarch64_linux_android}"
+          export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+
+          cargo build --release --locked --target aarch64-linux-android --bin accord
+          cargo build --release --locked --target aarch64-linux-android -p accord-wire-c
+
+      - name: Checkout engine repository
+        shell: bash
+        env:
+          ENGINE_REPO: ${{ inputs.engine_repo }}
+          ENGINE_REF: ${{ inputs.engine_ref }}
+        run: |
+          if [[ ! "${ENGINE_REPO}" =~ ^https://github\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+(\.git)?/?$ ]]; then
+            echo "Error: engine_repo must be an https://github.com/<owner>/<repo> URL" >&2
+            exit 1
+          fi
+          git clone --depth 1 --branch "${ENGINE_REF}" -- "${ENGINE_REPO}" engine_src || {
+            git clone -- "${ENGINE_REPO}" engine_src
+            git -C engine_src checkout -- "${ENGINE_REF}"
+          }
+
+      - name: Build arm64-v8a engine binary
+        shell: bash
+        env:
+          ENGINE_NAME: ${{ inputs.engine_name }}
+          ENGINE_CMAKE_ARGS: ${{ inputs.engine_cmake_args }}
+          ENGINE_TARGET: ${{ inputs.engine_target }}
+        run: |
+          WIRE_DIR="${GITHUB_WORKSPACE}/crates/accord-wire-c/include"
+          WIRE_LIB="${GITHUB_WORKSPACE}/target/aarch64-linux-android/release/libaccord_wire_c.a"
+
+          CMAKE_EXTRA=()
+          if [[ -n "${ENGINE_CMAKE_ARGS}" ]]; then
+            # Eval-free word split on whitespace/newlines; only allow flag tokens starting with '-'.
+            while IFS= read -r token; do
+              [[ -z "${token}" ]] && continue
+              if [[ "${token}" != -* ]]; then
+                echo "Error: invalid CMake argument '${token}' (must start with '-')" >&2
+                exit 1
+              fi
+              case "${token}" in
+                -DCMAKE_PROJECT_INCLUDE*|-DCMAKE_TOOLCHAIN_FILE*|-DCMAKE_*_COMPILER*|-DCMAKE_MAKE_PROGRAM*|-DCMAKE_USER_MAKE_RULES_OVERRIDE*|-DCMAKE_MODULE_PATH*|-DCMAKE_SYSROOT*|--toolchain*|-P*|-C*)
+                  echo "Error: forbidden CMake argument '${token}'" >&2
+                  exit 1
+                  ;;
+              esac
+              CMAKE_EXTRA+=("${token}")
+            done < <(printf '%s\n' "${ENGINE_CMAKE_ARGS}" | tr ' \t' '\n')
+          fi
+
+          CMAKE_AUTO_FLAGS=()
+          if [[ -f "engine_src/tools/CMakeLists.txt" ]] && grep -q 'LLAMA_BUILD_ACCORD_WORKER' "engine_src/tools/CMakeLists.txt"; then
+            CMAKE_AUTO_FLAGS+=(-DLLAMA_BUILD_ACCORD_WORKER=ON)
+          fi
+
+          cmake -S engine_src -B engine_build \
+            -DCMAKE_TOOLCHAIN_FILE="${ANDROID_NDK_HOME}/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM="android-${ANDROID_API_LEVEL}" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_SHARED_LINKER_FLAGS="-Wl,-z,max-page-size=16384" \
+            -DCMAKE_EXE_LINKER_FLAGS="-Wl,-z,max-page-size=16384" \
+            -DACCORD_WIRE_C_INCLUDE_DIR="${WIRE_DIR}" \
+            -DACCORD_WIRE_C_LIB="${WIRE_LIB}" \
+            "${CMAKE_AUTO_FLAGS[@]}" \
+            "${CMAKE_EXTRA[@]}"
+
+          BUILD_CMD=(cmake --build engine_build --parallel "$(nproc)")
+          if [[ -n "${ENGINE_TARGET}" ]]; then
+            BUILD_CMD+=(--target "${ENGINE_TARGET}")
+          fi
+          "${BUILD_CMD[@]}"
+
+          ENGINE_BIN=""
+          for candidate in \
+            "engine_build/bin/${ENGINE_NAME}" \
+            "engine_build/${ENGINE_NAME}"; do
+            if [[ -f "${candidate}" && -x "${candidate}" ]]; then
+              ENGINE_BIN="${candidate}"
+              break
+            fi
+          done
+
+          if [[ -z "${ENGINE_BIN}" ]]; then
+            ENGINE_BIN="$(find engine_build/bin engine_build -maxdepth 2 -type f -executable -name 'accord-engine-*' 2>/dev/null | head -n 1 || true)"
+          fi
+
+          if [[ -z "${ENGINE_BIN}" || ! -f "${ENGINE_BIN}" ]]; then
+            echo "Error: could not locate built engine executable under engine_build/" >&2
+            exit 1
+          fi
+
+          READELF="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          if [[ -x "${READELF}" ]]; then
+            check_elf_16k() {
+              local bin="$1"
+              local found_load=0
+              while IFS= read -r align; do
+                [[ -z "${align}" ]] && continue
+                found_load=1
+                if [[ ! "${align}" =~ ^(0[xX][0-9a-fA-F]+|[0-9]+)$ ]] || (( align < 16384 || (align % 16384) != 0 )); then
+                  echo "Error: ${bin} has LOAD segment alignment '${align}' (expected >= 0x4000 / 16 KB)" >&2
+                  "${READELF}" -lW "${bin}" >&2
+                  exit 1
+                fi
+              done < <("${READELF}" -lW "${bin}" | awk '$1 == "LOAD" { print $NF }')
+              if [[ "${found_load}" -eq 0 ]]; then
+                echo "Error: ${bin} has no ELF LOAD segments" >&2
+                exit 1
+              fi
+              echo "Verified 16 KB ELF LOAD alignment: ${bin}"
+            }
+
+            check_elf_16k "${GITHUB_WORKSPACE}/target/aarch64-linux-android/release/accord"
+            check_elf_16k "${ENGINE_BIN}"
+            while IFS= read -r so_file; do
+              check_elf_16k "${so_file}"
+            done < <(find engine_build -type f -name '*.so' ! -path '*/CMakeFiles/*' | sort)
+          fi
+
+          echo "ENGINE_BIN=${GITHUB_WORKSPACE}/${ENGINE_BIN}" >> "${GITHUB_ENV}"
+          echo "Located engine binary: ${ENGINE_BIN}"
+
+      - name: Assemble Accord Android APK
+        shell: bash
+        env:
+          ENGINE_NAME: ${{ inputs.engine_name }}
+        run: |
+          chmod +x mobile/android/build-android-apk.sh
+          ./mobile/android/build-android-apk.sh \
+            --accord-bin "${GITHUB_WORKSPACE}/target/aarch64-linux-android/release/accord" \
+            --engine-bin "${ENGINE_BIN}" \
+            --engine-name "${ENGINE_NAME}" \
+            --build-type debug \
+            --output-apk "${GITHUB_WORKSPACE}/dist/accord-arm64-debug.apk"
+
+          READELF="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          if [[ -x "${READELF}" ]]; then
+            shopt -s nullglob
+            for staged_so in mobile/android/app/src/main/jniLibs/arm64-v8a/*.so; do
+              found_load=0
+              while IFS= read -r align; do
+                [[ -z "${align}" ]] && continue
+                found_load=1
+                if [[ ! "${align}" =~ ^(0[xX][0-9a-fA-F]+|[0-9]+)$ ]] || (( align < 16384 || (align % 16384) != 0 )); then
+                  echo "Error: staged ${staged_so} has LOAD segment alignment '${align}' (expected >= 0x4000 / 16 KB)" >&2
+                  "${READELF}" -lW "${staged_so}" >&2
+                  exit 1
+                fi
+              done < <("${READELF}" -lW "${staged_so}" | awk '$1 == "LOAD" { print $NF }')
+              if [[ "${found_load}" -eq 0 ]]; then
+                echo "Error: staged ${staged_so} has no ELF LOAD segments" >&2
+                exit 1
+              fi
+              echo "Verified 16 KB ELF LOAD alignment (staged): ${staged_so}"
+            done
+            shopt -u nullglob
+          fi
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        working-directory: dist
+        run: |
+          sha256sum accord-arm64-debug.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: accord-android-arm64
+          path: |
+            dist/accord-arm64-debug.apk
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
